@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>競馬印自動抽出</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #1c1c28;
+    --surface2: #28283a;
+    --border: #44445a;
+    --accent: #ffd23a;
+    --text: #ffffff;
+    --text2: #c8c8d8;
+    --hon: #ff3860;
+    --tan: #ff9540;
+    --san: #2ec5ff;
+    --ren: #44e070;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    padding: 16px;
+    padding-bottom: 60px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .subtitle {
+    font-size: 0.7rem;
+    color: var(--text2);
+    margin-bottom: 16px;
+  }
+
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .input-grid { grid-template-columns: 1fr; }
+  }
+
+  .input-block label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  textarea {
+    width: 100%;
+    height: 160px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    padding: 10px;
+    resize: vertical;
+    outline: none;
+    line-height: 1.5;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--text2); opacity: 0.6; }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .run-btn, .clear-btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+  }
+
+  .run-btn { background: var(--accent); color: #000; flex: 2; }
+  .clear-btn { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+  #output { display: none; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 8px 14px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text2);
+    border: none;
+    border-bottom: 2px solid transparent;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .mark-card {
+    background: var(--surface);
+    border-left: 6px solid;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+
+  .mark-card.hon { border-color: var(--hon); }
+  .mark-card.tan { border-color: var(--tan); }
+  .mark-card.san { border-color: var(--san); }
+  .mark-card.ren { border-color: var(--ren); }
+
+  .mark-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mark-symbol {
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1;
+    min-width: 40px;
+    text-align: center;
+  }
+
+  .mark-card.hon .mark-symbol { color: var(--hon); }
+  .mark-card.tan .mark-symbol { color: var(--tan); }
+  .mark-card.san .mark-symbol { color: var(--san); }
+  .mark-card.ren .mark-symbol { color: var(--ren); }
+
+  .mark-uma {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .mark-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 0.78rem;
+  }
+
+  .mark-detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 10px;
+    background: var(--surface2);
+    border-radius: 4px;
+  }
+
+  .mark-detail-label {
+    color: var(--text2);
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .mark-detail-val {
+    color: var(--text);
+    font-weight: 900;
+  }
+
+  .reason-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--surface2);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .reason-label {
+    font-size: 0.65rem;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+
+  .log-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text);
+    line-height: 1.7;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+
+  .log-ok { color: var(--ren); }
+  .log-warn { color: var(--accent); }
+  .log-err { color: var(--hon); }
+
+  .error-box {
+    background: rgba(255,56,96,0.15);
+    border: 2px solid var(--hon);
+    border-radius: 6px;
+    padding: 12px;
+    color: white;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+
+<h1>▶ KEIBA ANALYZER</h1>
+<p class="subtitle">グループA・グループB ロジック</p>
+
+<div class="input-grid">
+  <div class="input-block">
+    <label>📌 注目馬</label>
+    <textarea id="input-chumoku"></textarea>
+  </div>
+  <div class="input-block">
+    <label>📊 レースデータ</label>
+    <textarea id="input-data"></textarea>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button id="btn-clear" class="clear-btn">クリア</button>
+  <button id="btn-run" class="run-btn">▶ 印を自動抽出</button>
+</div>
+
+<div id="output">
+  <div id="error-area"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="result">印</button>
+    <button class="tab" data-tab="table">全馬スコア</button>
+    <button class="tab" data-tab="log">ログ</button>
+  </div>
+
+  <div id="tab-result" class="tab-content active">
+    <div id="marks-area"></div>
+  </div>
+
+  <div id="tab-table" class="tab-content">
+    <div id="table-area"></div>
+  </div>
+
+  <div id="tab-log" class="tab-content">
+    <div id="log-area" class="log-area"></div>
+  </div>
+</div>
+
+<script>
+let logs = [];
+function log(msg, type) { logs.push({msg, type: type || ''}); }
+
+function switchTab(name) {
+  const names = ['result','table','log'];
+  document.querySelectorAll('.tab').forEach(function(t,i) {
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function clearAll() {
+  document.getElementById('input-chumoku').value = '';
+  document.getElementById('input-data').value = '';
+  document.getElementById('output').style.display = 'none';
+  document.getElementById('error-area').innerHTML = '';
+  logs = [];
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// =============================================
+// 注目馬パース
+// =============================================
+function parseChumoku(text) {
+  if (!text) return [];
+  const lines = text.split('\n').map(function(l) { return l.trim(); }).filter(function(l) { return l; });
+  const result = [];
+  for (var i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^(\d+)[\u30A0-\u30FF\u4E00-\u9FFF\u3040-\u309F]/);
+    if (m) {
+      const num = parseInt(m[1]);
+      if (num >= 1 && num <= 30 && result.indexOf(num) < 0) result.push(num);
+    }
+  }
+  log('注目馬: ' + result.join(', '), 'ok');
+  return result;
+}
+
+// =============================================
+// レースデータパース
+// =============================================
+function parseRaceData(text) {
+  const lines = text.split('\n');
+  const horses = [];
+
+  // 馬番＋馬名行のインデックス収集
+  const horseLineIdx = [];
+  for (var i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const m = line.match(/^(\d+)([\u30A0-\u30FF\u4E00-\u9FFF\u3040-\u309F][\u30A0-\u30FF\u4E00-\u9FFF\u3040-\u309F・ー]*)$/);
+    if (m) {
+      const num = parseInt(m[1]);
+      const name = m[2];
+      if (num >= 1 && num <= 30 && name.length >= 2) {
+        horseLineIdx.push({ idx: i, num: num, name: name });
+      }
+    }
+  }
+
+  log('馬データ検出: ' + horseLineIdx.length + '頭', 'ok');
+  if (horseLineIdx.length === 0) return [];
+
+  for (var h = 0; h < horseLineIdx.length; h++) {
+    const startIdx = horseLineIdx[h].idx;
+    const num = horseLineIdx[h].num;
+    const name = horseLineIdx[h].name;
+    const endIdx = (h + 1 < horseLineIdx.length) ? horseLineIdx[h+1].idx : lines.length;
+
+    var sAvg = 0, aAvg = 0, saAvg = 0, tsaAvg = 0;
+    var ninki = '-';
+    var odds = '-';
+    var jockey = '-';
+    var kinryo = '-';
+    const sVals = [], aVals = [], saVals = [];
+
+    // 騎手行: "37矢野貴之 54kg 503kg(+3kg)" のパターン
+    // 騎手指数の数字は使わない、騎手名と斤量だけ取る
+    for (var k = startIdx + 1; k < Math.min(startIdx + 4, endIdx); k++) {
+      const jLine = lines[k].trim();
+      const jm = jLine.match(/^(\d+)([\u30A0-\u30FF\u4E00-\u9FFF\u3040-\u309F][\u30A0-\u30FF\u4E00-\u9FFF\u3040-\u309F・ー\s]*)\s+(\d+)kg/);
+      if (jm) {
+        jockey = jm[2].trim();
+        kinryo = jm[3] + 'kg';
+        break;
+      }
+    }
+
+    for (var i2 = startIdx + 1; i2 < endIdx; i2++) {
+      const line = lines[i2];
+      const trimmed = line.trim();
+
+      // 人気・オッズ・指数行: "[2] (2.8) S:45 A:52 SA:100 TSA:79"
+      const idxMatch = trimmed.match(/\[(\d+)\]\s*\(([\d.]+)\)\s*S:(\d+)\s+A:(\d+)\s+SA:(\d+)\s+TSA:(\d+)/);
+      if (idxMatch) {
+        ninki = idxMatch[1];
+        odds = idxMatch[2];
+        sAvg = parseInt(idxMatch[3]);
+        aAvg = parseInt(idxMatch[4]);
+        saAvg = parseInt(idxMatch[5]);
+        tsaAvg = parseInt(idxMatch[6]);
+        continue;
+      }
+
+      // 走歴行（タブ区切り）
+      if (line.indexOf('\t') >= 0) {
+        const cols = line.split('\t').map(function(c) { return c.trim(); });
+        if (cols.length < 15) continue;
+
+        const chakujun = parseInt(cols[0]);
+        const time = cols[2];
+        if (isNaN(chakujun) || !time || !time.match(/^\d+:\d+/)) continue;
+
+        const s = parseInt(cols[7]);
+        const a = parseInt(cols[8]);
+        const sa = parseInt(cols[9]);
+
+        if (!isNaN(s) && !isNaN(a) && !isNaN(sa) &&
+            s >= 1 && s <= 70 && a >= 1 && a <= 70 && sa >= 10 && sa <= 130) {
+          sVals.push(s);
+          aVals.push(a);
+          saVals.push(sa);
+        }
+      }
+    }
+
+    const sMax = sVals.length > 0 ? Math.max.apply(null, sVals.concat([sAvg])) : sAvg;
+    const aMax = aVals.length > 0 ? Math.max.apply(null, aVals.concat([aAvg])) : aAvg;
+    const saMax = saVals.length > 0 ? Math.max.apply(null, saVals.concat([saAvg])) : saAvg;
+    const tsaMax = tsaAvg;
+
+    horses.push({
+      num: num, name: name,
+      sAvg: sAvg, aAvg: aAvg, saAvg: saAvg, tsaAvg: tsaAvg,
+      sMax: sMax, aMax: aMax, saMax: saMax, tsaMax: tsaMax,
+      runsCount: sVals.length,
+      ninki: ninki, odds: odds, jockey: jockey, kinryo: kinryo
+    });
+  }
+
+  horses.sort(function(a, b) { return a.num - b.num; });
+  horses.forEach(function(h) {
+    log('  ' + h.num + '番 ' + h.name + ' | ' + h.ninki + '人気 ' + h.odds + '倍 | 騎手:' + h.jockey + ' | S最' + h.sMax + ' A最' + h.aMax + ' SA最' + h.saMax + ' TSA最' + h.tsaMax);
+  });
+
+  return horses;
+}
+
+// =============================================
+// =============================================
+// メインロジック
+// =============================================
+function analyze() {
+  logs = [];
+  document.getElementById('output').style.display = 'none';
+  document.getElementById('error-area').innerHTML = '';
+
+  const chumokuText = document.getElementById('input-chumoku').value.trim();
+  const dataText = document.getElementById('input-data').value.trim();
+
+  if (!dataText) {
+    document.getElementById('error-area').innerHTML = '<div class="error-box">レースデータを入力してください。</div>';
+    document.getElementById('output').style.display = 'block';
+    return;
+  }
+
+  const chumokuNums = parseChumoku(chumokuText);
+  const horses = parseRaceData(dataText);
+
+  if (horses.length === 0) {
+    document.getElementById('error-area').innerHTML = '<div class="error-box">馬データのパースに失敗しました。</div>';
+    document.getElementById('output').style.display = 'block';
+    renderLog();
+    return;
+  }
+
+  const choukyouMap = {};
+
+  // === 指数リスト作成 ===
+  // 4項目すべて最高値で、高い順に上位5頭
+  // 同値は全員含める
+  function getThreshold(arr, getter) {
+    const vals = arr.map(getter).slice().sort(function(a,b) { return b - a; });
+    return vals[Math.min(4, vals.length - 1)]; // 5位の値
+  }
+
+  const thS = getThreshold(horses, function(h) { return h.sMax; });
+  const thA = getThreshold(horses, function(h) { return h.aMax; });
+  const thSA = getThreshold(horses, function(h) { return h.saMax; });
+  const thTSA = getThreshold(horses, function(h) { return h.tsaMax; });
+
+  const listS = horses.filter(function(h) { return h.sMax >= thS; }).map(function(h) { return h.num; });
+  const listA = horses.filter(function(h) { return h.aMax >= thA; }).map(function(h) { return h.num; });
+  const listSA = horses.filter(function(h) { return h.saMax >= thSA; }).map(function(h) { return h.num; });
+  const listTSA = horses.filter(function(h) { return h.tsaMax >= thTSA; }).map(function(h) { return h.num; });
+
+  log('=== 指数リスト（上位5頭・同値全員含む） ===', 'warn');
+  log('S最高リスト: ' + listS.join(','), 'ok');
+  log('A最高リスト: ' + listA.join(','), 'ok');
+  log('SA最高リスト: ' + listSA.join(','), 'ok');
+  log('TSA最高リスト: ' + listTSA.join(','), 'ok');
+
+  // 登場回数と各項目の合計値を計算
+  const horseInfo = {};
+  horses.forEach(function(h) {
+    var cnt = 0;
+    const inLists = [];
+    if (listS.indexOf(h.num) >= 0) { cnt++; inLists.push('S'); }
+    if (listA.indexOf(h.num) >= 0) { cnt++; inLists.push('A'); }
+    if (listSA.indexOf(h.num) >= 0) { cnt++; inLists.push('SA'); }
+    if (listTSA.indexOf(h.num) >= 0) { cnt++; inLists.push('TSA'); }
+    const totalMax = h.sMax + h.aMax + h.saMax + h.tsaMax;
+    horseInfo[h.num] = {
+      idxCount: cnt,
+      inLists: inLists,
+      totalMax: totalMax,
+      isChumoku: chumokuNums.indexOf(h.num) >= 0,
+      isInIndex: cnt > 0
+    };
+  });
+
+  // === グループ分け ===
+  // グループA: 指数リストに入っている馬 − 注目馬
+  // グループB: 注目馬
+  const groupA = horses.filter(function(h) {
+    return horseInfo[h.num].isInIndex && !horseInfo[h.num].isChumoku;
+  });
+
+  const groupB = horses.filter(function(h) {
+    return horseInfo[h.num].isChumoku;
+  });
+
+  // === グループ内ランキング ===
+  // 登場回数の多い順 → 同じなら4項目合計が大きい順
+  function rankGroup(arr) {
+    return arr.slice().sort(function(a, b) {
+      const ia = horseInfo[a.num];
+      const ib = horseInfo[b.num];
+      if (ib.idxCount !== ia.idxCount) return ib.idxCount - ia.idxCount;
+      return ib.totalMax - ia.totalMax;
+    });
+  }
+
+  const rankedA = rankGroup(groupA);
+  const rankedB = rankGroup(groupB);
+
+  log('=== グループA（指数入りー注目馬） ===', 'warn');
+  rankedA.forEach(function(h, i) {
+    const info = horseInfo[h.num];
+    log('  ' + (i+1) + '位: ' + h.num + '番 ' + h.name + ' | 登場' + info.idxCount + '回 [' + info.inLists.join(',') + '] | 4項目合計:' + info.totalMax);
+  });
+
+  log('=== グループB（注目馬） ===', 'warn');
+  rankedB.forEach(function(h, i) {
+    const info = horseInfo[h.num];
+    log('  ' + (i+1) + '位: ' + h.num + '番 ' + h.name + ' | 登場' + info.idxCount + '回 [' + info.inLists.join(',') + '] | 4項目合計:' + info.totalMax);
+  });
+
+  // === 印の割り当て ===
+  const marks = {};
+  // ◎ = グループA 1位
+  if (rankedA.length >= 1) marks[rankedA[0].num] = { mark: '◎', group: 'A', rank: 1 };
+  // ○ = グループB 1位
+  if (rankedB.length >= 1) marks[rankedB[0].num] = { mark: '○', group: 'B', rank: 1 };
+  // ▲ = グループA 2位
+  if (rankedA.length >= 2) marks[rankedA[1].num] = { mark: '▲', group: 'A', rank: 2 };
+  // △ = グループB 2位
+  if (rankedB.length >= 2) marks[rankedB[1].num] = { mark: '△', group: 'B', rank: 2 };
+
+  // === 表示 ===
+  renderMarks(horses, marks, horseInfo, choukyouMap);
+  renderTable(horses, marks, horseInfo, choukyouMap);
+  renderLog();
+  document.getElementById('output').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// =============================================
+// 表示
+// =============================================
+function renderMarks(horses, marks, horseInfo, choukyouMap) {
+  const order = ['◎','○','▲','△'];
+  const cardClass = { '◎':'hon', '○':'tan', '▲':'san', '△':'ren' };
+  const label = { '◎':'本命（グループA 1位）', '○':'対抗（グループB 1位）', '▲':'単穴（グループA 2位）', '△':'連下（グループB 2位）' };
+
+  const area = document.getElementById('marks-area');
+  area.innerHTML = '';
+
+  order.forEach(function(mk) {
+    Object.keys(marks).forEach(function(numStr) {
+      const mdata = marks[numStr];
+      if (mdata.mark !== mk) return;
+
+      const num = parseInt(numStr);
+      const horse = horses.find(function(h) { return h.num === num; });
+      if (!horse) return;
+
+      const info = horseInfo[num];
+      const cd = choukyouMap[num];
+      const cls = cardClass[mk];
+
+      // 理由文を生成
+      var reasonText = '';
+      if (mk === '◎' || mk === '▲') {
+        reasonText = '指数リスト' + info.inLists.length + '項目登場（' + info.inLists.join('・') + '）／4項目合計値' + info.totalMax + '（S最' + horse.sMax + ' A最' + horse.aMax + ' SA最' + horse.saMax + ' TSA最' + horse.tsaMax + '）';
+      } else if (mk === '○' || mk === '△') {
+        reasonText = '公式注目馬／指数リスト' + info.inLists.length + '項目登場' + (info.inLists.length > 0 ? '（' + info.inLists.join('・') + '）' : '') + '／4項目合計値' + info.totalMax + '（S最' + horse.sMax + ' A最' + horse.aMax + ' SA最' + horse.saMax + ' TSA最' + horse.tsaMax + '）';
+      }
+
+
+
+      var html = '<div class="mark-card ' + cls + '">';
+      html += '<div class="mark-row">';
+      html += '<div class="mark-symbol">' + mk + '</div>';
+      html += '<div style="flex:1">';
+      html += '<div class="mark-uma">' + num + '番 ' + horse.name + '</div>';
+      html += '<div style="font-size:0.7rem;color:var(--accent);margin-top:3px;font-weight:700">' + label[mk] + '</div>';
+      html += '</div>';
+      html += '</div>';
+
+      html += '<div class="mark-detail-grid">';
+      html += '<div class="mark-detail-row"><span class="mark-detail-label">人気</span><span class="mark-detail-val">' + horse.ninki + '人気</span></div>';
+      html += '<div class="mark-detail-row"><span class="mark-detail-label">オッズ</span><span class="mark-detail-val">' + horse.odds + '倍</span></div>';
+      html += '<div class="mark-detail-row"><span class="mark-detail-label">騎手</span><span class="mark-detail-val">' + horse.jockey + '</span></div>';
+      html += '<div class="mark-detail-row"><span class="mark-detail-label">斤量</span><span class="mark-detail-val">' + horse.kinryo + '</span></div>';
+      html += '</div>';
+
+      html += '<div class="reason-box">';
+      html += '<div class="reason-label">理由</div>';
+      html += reasonText;
+      html += '</div>';
+
+      html += '</div>';
+
+      area.innerHTML += html;
+    });
+  });
+
+  if (area.innerHTML === '') {
+    area.innerHTML = '<div class="error-box">印が付く馬がいませんでした。</div>';
+  }
+}
+
+function renderLog() {
+  const area = document.getElementById('log-area');
+  area.innerHTML = logs.map(function(l) {
+    const cls = l.type === 'ok' ? 'log-ok' : l.type === 'warn' ? 'log-warn' : l.type === 'err' ? 'log-err' : '';
+    return '<span class="' + cls + '">' + l.msg + '</span>';
+  }).join('<br>');
+}
+
+// =============================================
+// 全馬詳細スコア表示
+// =============================================
+function renderTable(horses, marks, horseInfo, choukyouMap) {
+  const area = document.getElementById('table-area');
+  area.innerHTML = '';
+
+  const sorted = horses.slice().sort(function(a, b) {
+    // 印が付いた馬を先に、その中で◎○▲△の順
+    const ma = marks[a.num] ? marks[a.num].mark : null;
+    const mb = marks[b.num] ? marks[b.num].mark : null;
+    const markOrder = { '◎':1, '○':2, '▲':3, '△':4 };
+    if (ma && mb) return markOrder[ma] - markOrder[mb];
+    if (ma) return -1;
+    if (mb) return 1;
+    // 印なしは登場回数→4項目合計
+    const ia = horseInfo[a.num];
+    const ib = horseInfo[b.num];
+    if (ib.idxCount !== ia.idxCount) return ib.idxCount - ia.idxCount;
+    return ib.totalMax - ia.totalMax;
+  });
+
+  sorted.forEach(function(h) {
+    const mdata = marks[h.num];
+    const mark = mdata ? mdata.mark : '';
+    const info = horseInfo[h.num];
+    const cd = choukyouMap[h.num];
+
+    const markCls = { '◎':'hon', '○':'tan', '▲':'san', '△':'ren' }[mark] || '';
+    const borderColor = markCls ? 'var(--' + markCls + ')' : 'var(--border)';
+    const chumokuTag = info.isChumoku ? '<span style="background:rgba(46,197,255,0.2);color:var(--san);padding:2px 6px;border-radius:3px;font-size:0.65rem;margin-left:6px">注目馬</span>' : '';
+
+    var html = '<div style="background:var(--surface);border-left:4px solid ' + borderColor + ';border-radius:6px;padding:12px;margin-bottom:8px">';
+
+    // ヘッダー行
+    html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)">';
+    html += '<div style="font-size:1.4rem;font-weight:900;min-width:32px;text-align:center;color:' + (mark ? 'var(--' + markCls + ')' : 'var(--text2)') + '">' + (mark || '-') + '</div>';
+    html += '<div style="flex:1">';
+    html += '<div style="font-size:0.95rem;font-weight:700">' + h.num + '番 ' + h.name + chumokuTag + '</div>';
+    html += '<div style="font-size:0.7rem;color:var(--text2);margin-top:2px">' + h.ninki + '人気 / ' + h.odds + '倍 / ' + h.jockey + ' / ' + h.kinryo + '</div>';
+    html += '</div>';
+    html += '</div>';
+
+    // 指数情報
+    html += '<div style="font-size:0.72rem;color:var(--text);margin-bottom:6px">';
+    html += '<span style="color:var(--text2)">指数:</span> ';
+    html += 'S最' + h.sMax + ' / A最' + h.aMax + ' / SA最' + h.saMax + ' / TSA最' + h.tsaMax + ' ';
+    html += '<span style="color:var(--accent);font-weight:700">[' + info.idxCount + '項目登場' + (info.inLists.length > 0 ? '：' + info.inLists.join('・') : '') + ']</span>';
+    html += '<span style="color:var(--text2);margin-left:8px">合計:' + info.totalMax + '</span>';
+    html += '</div>';
+
+    html += '</div>';
+    area.innerHTML += html;
+  });
+}
+
+// =============================================
+// イベントリスナー
+// =============================================
+function bindEvents() {
+  const clearBtn = document.getElementById('btn-clear');
+  if (clearBtn && !clearBtn._bound) {
+    clearBtn._bound = true;
+    clearBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      clearAll();
+    });
+  }
+  const runBtn = document.getElementById('btn-run');
+  if (runBtn && !runBtn._bound) {
+    runBtn._bound = true;
+    runBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      analyze();
+    });
+  }
+  document.querySelectorAll('.tab').forEach(function(tab) {
+    if (!tab._bound) {
+      tab._bound = true;
+      tab.addEventListener('click', function(e) {
+        e.preventDefault();
+        const tabName = this.getAttribute('data-tab');
+        if (tabName) switchTab(tabName);
+      });
+    }
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bindEvents);
+} else {
+  bindEvents();
+}
+</script>
+</body>
+</html>
